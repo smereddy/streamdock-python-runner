@@ -1,0 +1,81 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "SDKVersion": 2,
+  "Author": "smereddy",
+  "Name": "Python Runner",
+  "Description": "Run Python scripts with one tap. Configure script path, arguments, and Python interpreter per button.",
+  "Icon": "images/python",
+  "URL": "https://github.com/smereddy/streamdock-python-runner",
+  "Version": "1.0.0",
+  "CodePath": "plugin/index.js",
+  "PropertyInspectorPath": "propertyInspector/index.html",
+  "Category": "Scripts",
+  "CategoryIcon": "images/python",
+  "Software": {
+    "MinimumVersion": "3.0"
+  },
+  "OS": [
+    {
+      "Platform": "mac",
+      "MinimumVersion": "10.15"
+    },
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Nodejs": {
+    "Version": "20",
+    "Debug": "enabled"
+  },
+  "Actions": [
+    {
+      "UUID": "com.smereddy.pythonrunner.run",
+      "Name": "Run Python Script",
+      "Tooltip": "Execute a Python script when pressed",
+      "Icon": "images/python",
+      "PropertyInspectorPath": "propertyInspector/index.html",
+      "Controllers": ["Keypad"],
+      "States": [
+        {
+          "Image": "images/python",
+          "TitleAlignment": "bottom",
+          "Title": "Python"
+        }
+      ],
+      "SupportedInMultiActions": true
+    },
+    {
+      "UUID": "com.smereddy.pythonrunner.runsilent",
+      "Name": "Run Script (Silent)",
+      "Tooltip": "Execute a Python script silently without notifications",
+      "Icon": "images/python-silent",
+      "PropertyInspectorPath": "propertyInspector/index.html",
+      "Controllers": ["Keypad"],
+      "States": [
+        {
+          "Image": "images/python-silent",
+          "TitleAlignment": "bottom",
+          "Title": "Silent"
+        }
+      ],
+      "SupportedInMultiActions": true
+    },
+    {
+      "UUID": "com.smereddy.pythonrunner.runwithoutput",
+      "Name": "Run Script (Show Output)",
+      "Tooltip": "Execute a Python script and display output in notification",
+      "Icon": "images/python-output",
+      "PropertyInspectorPath": "propertyInspector/index.html",
+      "Controllers": ["Keypad"],
+      "States": [
+        {
+          "Image": "images/python-output",
+          "TitleAlignment": "bottom",
+          "Title": "Output"
+        }
+      ],
+      "SupportedInMultiActions": true
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "streamdock-python-runner",
+  "version": "1.0.0",
+  "description": "Run Python scripts from StreamDock/Stream Deck",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "ws": "^8.14.0"
+  },
+  "author": "smereddy",
+  "license": "MIT"
+}

@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Python Runner Settings</title>
+  <style>
+    :root {
+      --bg-color: #2d2d2d;
+      --text-color: #e0e0e0;
+      --input-bg: #3d3d3d;
+      --input-border: #555;
+      --accent: #306998;
+      --accent-hover: #FFD43B;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 12px;
+      background: var(--bg-color);
+      color: var(--text-color);
+      padding: 12px;
+      min-height: 100vh;
+    }
+
+    .sdpi-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .sdpi-heading {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #444;
+      margin-bottom: 4px;
+    }
+
+    .sdpi-heading svg {
+      width: 24px;
+      height: 24px;
+    }
+
+    .sdpi-heading h1 {
+      font-size: 14px;
+      font-weight: 600;
+      color: #FFD43B;
+    }
+
+    .sdpi-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sdpi-item-label {
+      font-weight: 600;
+      color: #aaa;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .sdpi-item-value {
+      display: flex;
+      gap: 8px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1px solid var(--input-border);
+      border-radius: 6px;
+      background: var(--input-bg);
+      color: var(--text-color);
+      font-size: 12px;
+      font-family: 'SF Mono', Menlo, Monaco, monospace;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    input[type="text"]::placeholder {
+      color: #666;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    .hint {
+      font-size: 10px;
+      color: #777;
+      line-height: 1.4;
+    }
+
+    .section-divider {
+      border: none;
+      border-top: 1px solid #444;
+      margin: 4px 0;
+    }
+
+    .section-title {
+      font-size: 10px;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-top: 4px;
+    }
+
+    .status {
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 11px;
+      display: none;
+    }
+
+    .status.success {
+      display: block;
+      background: rgba(76, 175, 80, 0.2);
+      border: 1px solid #4CAF50;
+      color: #81C784;
+    }
+
+    .status.error {
+      display: block;
+      background: rgba(244, 67, 54, 0.2);
+      border: 1px solid #F44336;
+      color: #E57373;
+    }
+  </style>
+</head>
+<body>
+  <div class="sdpi-wrapper">
+    <div class="sdpi-heading">
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z" fill="#306998"/>
+        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10" fill="#FFD43B"/>
+        <circle cx="9" cy="8" r="1.5" fill="white"/>
+        <circle cx="15" cy="16" r="1.5" fill="white"/>
+      </svg>
+      <h1>Python Runner</h1>
+    </div>
+
+    <div class="sdpi-item">
+      <div class="sdpi-item-label">Script Path *</div>
+      <div class="sdpi-item-value">
+        <input type="text" id="scriptPath" placeholder="/path/to/your/script.py">
+      </div>
+      <div class="hint">Full path to the Python script to execute</div>
+    </div>
+
+    <div class="sdpi-item">
+      <div class="sdpi-item-label">Arguments</div>
+      <div class="sdpi-item-value">
+        <input type="text" id="arguments" placeholder="--flag value arg1 arg2">
+      </div>
+      <div class="hint">Optional command line arguments (space-separated)</div>
+    </div>
+
+    <hr class="section-divider">
+    <div class="section-title">Advanced Options</div>
+
+    <div class="sdpi-item">
+      <div class="sdpi-item-label">Python Path</div>
+      <div class="sdpi-item-value">
+        <input type="text" id="pythonPath" placeholder="python3">
+      </div>
+      <div class="hint">Leave empty for system Python. Use full path for virtualenv:<br>
+        <code>/path/to/venv/bin/python</code></div>
+    </div>
+
+    <div class="sdpi-item">
+      <div class="sdpi-item-label">Working Directory</div>
+      <div class="sdpi-item-value">
+        <input type="text" id="workingDir" placeholder="">
+      </div>
+      <div class="hint">Leave empty to use script's directory</div>
+    </div>
+
+    <div id="status" class="status"></div>
+  </div>
+
+  <script>
+    /**
+     * StreamDock Property Inspector
+     * Based on SDK documentation
+     */
+
+    let websocket = null;
+    let uuid = null;
+    let actionInfo = null;
+    let settings = {};
+
+    // Debounce timer for saving
+    let saveTimeout = null;
+
+    /**
+     * Called by StreamDock to initialize the Property Inspector
+     * Parameters come from StreamDock host
+     */
+    function connectElgatoStreamDeckSocket(inPort, inUUID, inRegisterEvent, inInfo, inActionInfo) {
+      uuid = inUUID;
+
+      // Parse action info to get current settings
+      try {
+        actionInfo = JSON.parse(inActionInfo);
+        if (actionInfo.payload && actionInfo.payload.settings) {
+          settings = actionInfo.payload.settings;
+          loadSettingsToUI(settings);
+        }
+      } catch (e) {
+        console.error('Failed to parse actionInfo:', e);
+      }
+
+      // Connect to StreamDock
+      websocket = new WebSocket(`ws://127.0.0.1:${inPort}`);
+
+      websocket.onopen = function() {
+        // Register the property inspector
+        websocket.send(JSON.stringify({
+          event: inRegisterEvent,
+          uuid: inUUID
+        }));
+      };
+
+      websocket.onmessage = function(evt) {
+        try {
+          const data = JSON.parse(evt.data);
+          handleMessage(data);
+        } catch (e) {
+          console.error('Failed to parse message:', e);
+        }
+      };
+
+      websocket.onerror = function(error) {
+        console.error('WebSocket error:', error);
+        showStatus('Connection error', 'error');
+      };
+
+      websocket.onclose = function() {
+        console.log('WebSocket closed');
+      };
+    }
+
+    /**
+     * Handle incoming messages from StreamDock
+     */
+    function handleMessage(data) {
+      switch (data.event) {
+        case 'didReceiveSettings':
+          if (data.payload && data.payload.settings) {
+            settings = data.payload.settings;
+            loadSettingsToUI(settings);
+          }
+          break;
+
+        case 'sendToPropertyInspector':
+          // Plugin sent us data
+          if (data.payload) {
+            settings = { ...settings, ...data.payload };
+            loadSettingsToUI(settings);
+          }
+          break;
+      }
+    }
+
+    /**
+     * Load settings into form fields
+     */
+    function loadSettingsToUI(s) {
+      document.getElementById('scriptPath').value = s.scriptPath || '';
+      document.getElementById('arguments').value = s.arguments || '';
+      document.getElementById('pythonPath').value = s.pythonPath || '';
+      document.getElementById('workingDir').value = s.workingDir || '';
+    }
+
+    /**
+     * Save settings to StreamDock (with debounce)
+     */
+    function saveSettings() {
+      // Clear existing timeout
+      if (saveTimeout) {
+        clearTimeout(saveTimeout);
+      }
+
+      // Debounce: wait 300ms before saving
+      saveTimeout = setTimeout(() => {
+        settings = {
+          scriptPath: document.getElementById('scriptPath').value,
+          arguments: document.getElementById('arguments').value,
+          pythonPath: document.getElementById('pythonPath').value,
+          workingDir: document.getElementById('workingDir').value
+        };
+
+        if (websocket && websocket.readyState === WebSocket.OPEN) {
+          websocket.send(JSON.stringify({
+            event: 'setSettings',
+            context: uuid,
+            payload: settings
+          }));
+          showStatus('Settings saved', 'success');
+        }
+      }, 300);
+    }
+
+    /**
+     * Show status message
+     */
+    function showStatus(message, type) {
+      const status = document.getElementById('status');
+      status.textContent = message;
+      status.className = 'status ' + type;
+
+      // Hide after 2 seconds
+      setTimeout(() => {
+        status.className = 'status';
+      }, 2000);
+    }
+
+    // Add event listeners to all inputs
+    document.addEventListener('DOMContentLoaded', function() {
+      const inputs = document.querySelectorAll('input[type="text"]');
+      inputs.forEach(input => {
+        input.addEventListener('input', saveSettings);
+        input.addEventListener('change', saveSettings);
+      });
+    });
+  </script>
+</body>
+</html>
